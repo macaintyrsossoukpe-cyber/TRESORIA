@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#1f3864">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>TRÉSORIA · Gestion des TPE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de travail sobre et précis, comme un registre comptable bien tenu.
+   IDEA: le grand livre relié : bandeau bleu nuit, onglets comme des intercalaires, lignes fines.
+   PICTURE: l'outil lui-même : tableau de bord chiffré puis registres éditables.
+   COLOUR and TYPE: bleu nuit dominant, vert comptable en soutien, or pour l'alerte ; Outfit et Inter.
+   LAYOUT: bandeau, intercalaires, contenu jusqu'à 1240 px, tableaux empilés sur téléphone. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#0d1626);--paper:light-dark(#ffffff,#13203a);--ink:light-dark(#14213d,#e8edf6);--mute:light-dark(#5b6577,#9fb0c8);
+--navy:#1f3864;--green:light-dark(#1e6b47,#4fbf8a);--gold:light-dark(#9a7414,#e0b84a);--line:light-dark(#e3e6ec,#24365a);--red:light-dark(#b42318,#ff8a7a);--soft:light-dark(#eef2f8,#182a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header.top{background:var(--navy);color:#fff;padding:18px max(4vw,16px) 0}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;max-width:1240px;margin:0 auto}
+.brand h1{font:700 clamp(22px,3vw,30px)/1.1 Outfit,sans-serif;margin:0}
+.brand p{margin:0;color:#c9d3e6;font-size:14px}
+#status{margin-left:auto;font-size:13px;color:#c9d3e6}#status[data-tone=ok]::before{content:"● ";color:#5fd69b}#status[data-tone=warn]::before{content:"● ";color:#f5c451}
+nav#tabs{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:14px auto 0}
+.tab{flex:none;border:0;background:transparent;color:#c9d3e6;font:600 15px Inter,sans-serif;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,tr:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:2px}
+.kpi span{color:var(--mute);font-size:13px}.kpi b{font:600 clamp(22px,2.6vw,28px)/1.15 Outfit,sans-serif;white-space:nowrap}.kpi small{color:var(--mute);font-size:13px}
+.kpi[data-tone=bad]{border-color:var(--red)}.kpi[data-tone=bad] b{color:var(--red)}.kpi[data-tone=good] b{color:var(--green)}.kpi[data-tone=warn] b{color:var(--gold)}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel h3{font:600 17px Outfit,sans-serif;margin:0 0 10px}
+.panel ul{list-style:none;margin:0;padding:0}.panel li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.panel li:last-child{border:0}
+.panel li em{font-style:normal;color:var(--mute);white-space:nowrap}
+.meter{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;font-size:14px;margin:8px 0}.meter i{display:block;height:12px;border-radius:6px;background:var(--green)}.meter .t{background:var(--soft);border-radius:6px}.meter b{text-align:right;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.bar h2{font:600 22px Outfit,sans-serif;margin:0 auto 0 0}.bar h2 small{font:500 14px Inter;color:var(--mute);margin-left:6px}
+.search{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:16px Inter;width:min(100%,260px)}
+.btn{min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:var(--green);color:#fff;font:600 15px Inter;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.help{color:var(--mute);font-size:14px;margin:0 0 12px}
+.scroll{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;padding:10px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--line)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td[data-tone=bad]{color:var(--red);font-weight:600}td[data-tone=warn]{color:var(--gold);font-weight:600}td[data-tone=good]{color:var(--green);font-weight:600}
+.empty{color:var(--mute);text-align:center;padding:28px 10px;background:var(--paper);border:1px dashed var(--line);border-radius:12px}
+#dlg{position:fixed;inset:0;background:rgb(10 20 40/.55);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg[hidden]{display:none}
+.card{background:var(--paper);color:var(--ink);border-radius:14px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:0 20px 18px}
+.card header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--paper);padding:16px 0 10px}.card h3{font:600 20px Outfit;margin:0}
+.x{border:0;background:transparent;color:var(--ink);font-size:28px;min-width:44px;min-height:44px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.grid label{display:grid;gap:4px;font-size:13px;color:var(--mute)}.grid label.wide{grid-column:1/-1}
+input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+.calcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin-top:14px;background:var(--soft);border-radius:10px;padding:12px}.calcs span{display:block;font-size:12px;color:var(--mute)}.calcs b{font-weight:600}
+.err{color:var(--red);min-height:1.4em;margin:8px 0 0}
+.card footer{display:flex;gap:10px;align-items:center;margin-top:8px}.card footer span{flex:1}
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.pc .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.pc .row b{font-variant-numeric:tabular-nums;white-space:nowrap}.pc .tot{font-weight:700;color:var(--navy)}
+:root[data-theme=dark] .pc .tot{color:#cfe0ff}
+.msg{white-space:pre-wrap;background:light-dark(#e8f5ee,#123326);border-radius:12px;padding:14px;font-size:15px}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}.ctrls label{display:grid;gap:4px;font-size:13px;color:var(--mute);width:min(100%,280px)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-8.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}.meter{grid-template-columns:90px 1fr 70px}#status{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:no-preference){.kpi,.panel{transition:transform .15s}.kpi:hover{transform:translateY(-2px)}}
+.home{color:#fff;text-decoration:none;font-size:22px;line-height:1;border:1px solid #c9d3e6;border-radius:8px;padding:4px 9px;align-self:center}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="brand"><a class="home" href="../" aria-label="Accueil TRÉSORIA">⌂</a><h1>TRÉSORIA · Gestion des TPE</h1><p>Clients, pièces, écritures, paiements et échéances</p><span id="status" role="status">Connexion à la base…</span></div><nav id="tabs" role="tablist"></nav></header>
+<main id="view"></main>
+<div id="dlg" hidden></div>
+<script>
+/* Liaison avec le serveur Google Apps Script : connexion, lecture et enregistrement des registres. */
+(function () {
+  var TOKEN = null, NOM = "", ready, resolveReady;
+  ready = new Promise(function (r) { resolveReady = r; });
+  try { TOKEN = localStorage.getItem("tr_token"); NOM = localStorage.getItem("tr_nom") || ""; } catch (e) {}
+
+  /* ---------- adresse du serveur (Google Apps Script, se termine par /exec) */
+  function getSrv() { try { return localStorage.getItem("tr_srv") || ""; } catch (e) { return ""; } }
+  function setSrv(u) { try { localStorage.setItem("tr_srv", u); } catch (e) {} }
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search), s = q.get("serveur");
+      if (s && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(s)) {
+        setSrv(s); q.delete("serveur");
+        history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+      }
+    } catch (e) {}
+  })();
+
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1), srv = getSrv();
+    if (!srv) return Promise.reject({code: "server", message: "Adresse du serveur non renseignée."});
+    return fetch(srv, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+                       body: JSON.stringify({fn: fn, args: args})})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); },
+            function () { throw {code: "server", message: "Serveur injoignable. Vérifiez la connexion internet."}; })
+      .then(function (o) {
+        if (o.ok) return o.result;
+        if (/AUTH/.test(o.error)) { lost(); throw {code: "auth", message: o.error}; }
+        throw {code: "server", message: o.error};
+      }, function (e) { throw (e && e.code) ? e : {code: "server", message: "Réponse du serveur illisible. Vérifiez l'adresse du serveur."}; });
+  }
+  function api(fn) { var a = Array.prototype.slice.call(arguments, 1); return call.apply(null, [fn, TOKEN].concat(a)); }
+
+  /* ---------- écran de connexion */
+  var css = document.createElement("style");
+  css.textContent = "#auth[hidden]{display:none}#auth{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;overflow:auto;padding:16px}" +
+    "#auth form{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(440px,100%);margin:auto;display:grid;gap:12px}" +
+    "#auth h2{font:700 24px Outfit,sans-serif;margin:0;color:var(--ink)}#auth p{margin:0;color:var(--mute);font-size:14px}" +
+    "#auth label{display:grid;gap:4px;font-size:13px;color:var(--mute)}#auth fieldset{border:1px solid var(--line);border-radius:10px;display:grid;gap:10px;padding:12px}" +
+    "#auth legend{font-weight:600;color:var(--ink);padding:0 6px}#who{margin-left:12px;font-size:13px;color:#c9d3e6}" +
+    "#who button{background:transparent;border:1px solid #c9d3e6;color:#fff;border-radius:8px;padding:4px 10px;margin-left:8px;cursor:pointer;min-height:32px}";
+  document.head.appendChild(css);
+
+  function box(html) {
+    var d = document.getElementById("auth"); if (!d) { d = document.createElement("div"); d.id = "auth"; document.body.appendChild(d); }
+    d.innerHTML = html; d.hidden = false; return d;
+  }
+  function msg(t) { var e = document.querySelector("#auth .err"); if (e) e.textContent = t || ""; }
+  function busy(b) { var e = document.querySelector("#auth button[type=submit]"); if (e) { e.disabled = b; e.textContent = b ? "Veuillez patienter…" : e.dataset.label; } }
+  function v(id) { return (document.getElementById(id) || {}).value || ""; }
+
+  function showServer(err) {
+    box('<form id="vf"><h2>TRÉSORIA</h2><p>Première ouverture sur cet appareil : collez l\'adresse du serveur, transmise par le gérant (elle commence par https://script.google.com et se termine par /exec).</p>' +
+      '<label>Adresse du serveur<input id="a_s" type="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>' +
+      '<p class="err" role="alert"></p><button class="btn" type="submit" data-label="Valider">Valider</button></form>');
+    if (err) msg(err);
+    document.getElementById("vf").onsubmit = function (e) {
+      e.preventDefault(); var u = v("a_s").trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { msg("Adresse invalide : elle doit commencer par https://script.google.com/macros/s/ et se terminer par /exec."); return; }
+      setSrv(u); start();
+    };
+  }
+  function showLogin() {
+    box('<form id="lf"><h2>TRÉSORIA</h2><p>Connectez-vous pour accéder aux registres.</p>' +
+      '<label>Identifiant<input id="a_l" autocomplete="username" required></label>' +
+      '<label>Mot de passe<input id="a_p" type="password" autocomplete="current-password" required></label>' +
+      '<p class="err" role="alert"></p><button class="btn" type="submit" data-label="Se connecter">Se connecter</button></form>');
+    document.getElementById("lf").onsubmit = function (e) {
+      e.preventDefault(); msg(""); busy(true);
+      call("connexion", v("a_l"), v("a_p")).then(ok).catch(function (er) { busy(false); msg(er.message || "Connexion impossible."); });
+    };
+  }
+  function showSetup() {
+    var f = function (n, t, l) {
+      return '<fieldset><legend>' + t + '</legend><label>Nom affiché<input id="s_n' + n + '" value="' + l + '" required></label>' +
+        '<label>Identifiant<input id="s_l' + n + '" required pattern="[A-Za-z0-9._\\-]{3,30}" autocomplete="off"></label>' +
+        '<label>Mot de passe (8 caractères au moins)<input id="s_p' + n + '" type="password" minlength="8" required autocomplete="new-password"></label></fieldset>';
+    };
+    box('<form id="sf"><h2>Création des comptes</h2><p>Première ouverture : créez les deux comptes des associés. Cette étape ne s\'affichera plus ensuite.</p>' +
+      f(1, "Gérant", "Gérant") + f(2, "Associé comptable", "Associé comptable") +
+      '<p class="err" role="alert"></p><button class="btn" type="submit" data-label="Créer les comptes">Créer les comptes</button></form>');
+    document.getElementById("sf").onsubmit = function (e) {
+      e.preventDefault(); msg(""); busy(true);
+      var l = [1, 2].map(function (n) { return {nom: v("s_n" + n), login: v("s_l" + n), mdp: v("s_p" + n)}; });
+      call("creerComptes", l).then(function () { return call("connexion", l[0].login, l[0].mdp); }).then(ok)
+        .catch(function (er) { busy(false); msg(er.message || "Création impossible."); });
+    };
+  }
+  function ok(r) {
+    TOKEN = r.token; NOM = r.nom;
+    try { localStorage.setItem("tr_token", TOKEN); localStorage.setItem("tr_nom", NOM); } catch (e) {}
+    var d = document.getElementById("auth"); if (d) d.hidden = true;
+    who(); resolveReady(db); refresh();
+  }
+  function who() {
+    var b = document.querySelector(".brand"); if (!b) return;
+    var w = document.getElementById("who"); if (!w) { w = document.createElement("span"); w.id = "who"; b.appendChild(w); }
+    w.innerHTML = ""; w.appendChild(document.createTextNode(NOM)); var x = document.createElement("button"); x.textContent = "Déconnexion"; w.appendChild(x);
+    x.onclick = function () { api("deconnexion").catch(function () {}); lost(); };
+  }
+  function lost() {
+    TOKEN = null; try { localStorage.removeItem("tr_token"); localStorage.removeItem("tr_nom"); } catch (e) {}
+    showLogin();
+  }
+  function start() {
+    if (!getSrv()) { showServer(); return; }
+    if (TOKEN) {
+      api("lireTout", [], []).then(function () { var d = document.getElementById("auth"); if (d) d.hidden = true; who(); resolveReady(db); refresh(); })
+        .catch(function (er) { if (er.code !== "auth") offline(er.message); });
+      return;
+    }
+    box('<form><h2>TRÉSORIA</h2><p>Connexion au serveur…</p></form>');
+    call("etatComptes").then(function (s) { s.configure ? showLogin() : showSetup(); }).catch(function (er) { offline(er.message); });
+  }
+  function offline(m) {
+    box('<form id="of"><h2>TRÉSORIA</h2><p>' + esc_(m || "Serveur injoignable.") + '</p>' +
+      '<button class="btn" type="submit" data-label="Réessayer">Réessayer</button>' +
+      '<button class="btn ghost" type="button" id="chsrv">Changer l\'adresse du serveur</button></form>');
+    document.getElementById("of").onsubmit = function (e) { e.preventDefault(); start(); };
+    document.getElementById("chsrv").onclick = function () { showServer(); };
+  }
+  function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+
+  /* ---------- base de données (même interface que le moteur) */
+  var subs = {}, dsubs = {}, timer = null, inflight = false;
+  function labels(c) { var o = {}; try { (window.APP.collections[c].fields || []).forEach(function (f) { if (!f.calc) o[f.k] = f.label; }); } catch (e) {} return o; }
+  function snap(rows) { return {docs: rows.map(function (r) { var id = r._id, d = Object.assign({}, r); delete d._id; return {id: id, exists: true, data: function () { return d; }}; }), metadata: {fromCache: false}}; }
+  function refresh() {
+    if (!TOKEN || inflight) return; inflight = true;
+    api("lireTout", Object.keys(subs), Object.keys(dsubs)).then(function (s) {
+      inflight = false; var o = JSON.parse(s);
+      Object.keys(subs).forEach(function (c) { subs[c].forEach(function (f) { f(snap(o.data[c] || [])); }); });
+      Object.keys(dsubs).forEach(function (p) { var d = o.docs[p]; dsubs[p].forEach(function (f) { f({exists: !!d, data: function () { return d || undefined; }}); }); });
+    }).catch(function (er) {
+      inflight = false; if (window.console) console.error("Lecture :", er && (er.message || er), er && er.stack);
+      if (er.code !== "auth") Object.keys(subs).forEach(function (c) { (subs[c].err || function () {})({code: "unavailable"}); });
+    });
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(refresh, 30); }
+  function newId() { return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function docRef(c, id) {
+    return {
+      set: function (o) { return api("ecrire", c, id, o, labels(c)).then(soon); },
+      delete: function () { return api("supprimer", c, id).then(soon); },
+      onSnapshot: function (f) { var p = c + "/" + id; (dsubs[p] = dsubs[p] || []).push(f); soon(); return function () {}; }
+    };
+  }
+  var db = {
+    collection: function (c) {
+      return {
+        doc: function (id) { return docRef(c, id || newId()); },
+        onSnapshot: function (f, err) { (subs[c] = subs[c] || []).push(f); subs[c].err = err; soon(); return function () {}; }
+      };
+    },
+    doc: function (p) { var x = String(p).split("/"); return docRef(x[0], x[1]); }
+  };
+  setInterval(function () { if (!document.hidden && document.getElementById("dlg") && document.getElementById("dlg").hidden) refresh(); }, 60000);
+
+  function download(o) {
+    return new Promise(function (res, rej) {
+      try {
+        var a = document.createElement("a"), b = new Blob([o.data], {type: "text/csv;charset=utf-8"});
+        a.href = URL.createObjectURL(b); a.download = o.filename; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); res(true);
+      } catch (e) { rej(e); }
+    });
+  }
+  window.claude = {
+    use: function (k) {
+      if (k === "db") return ready;
+      if (k === "user") return Promise.resolve({can: function () { return Promise.resolve(true); }});
+      if (k === "downloads") return Promise.resolve({save: download});
+      return Promise.resolve(null);
+    }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+</script>
+<script>
+{
+const PRIX = {"Essentiel": 5000, "Pro": 20000, "Premium PME": 50000};
+const EQUIPE = ["Associé comptable", "Assistant comptable 1", "Assistant comptable 2", "Assistant comptable 3"];
+const PLAN = {101:"Capital social",104:"Compte de l'exploitant",121:"Report à nouveau créditeur",129:"Report à nouveau débiteur",162:"Emprunts auprès des établissements de crédit",213:"Logiciels et sites internet",2441:"Matériel de bureau",2442:"Matériel informatique",2444:"Mobilier de bureau",245:"Matériel de transport",311:"Marchandises",401:"Fournisseurs, dettes en compte",411:"Clients",421:"Personnel, avances et acomptes",422:"Personnel, rémunérations dues",431:"Sécurité sociale",441:"État, impôt sur les bénéfices",4431:"État, TVA facturée sur ventes",4441:"État, TVA due",4452:"État, TVA récupérable sur achats",447:"État, impôts retenus à la source",471:"Débiteurs et créditeurs divers",521:"Banques locales",552:"Monnaie électronique : téléphone portable",571:"Caisse",585:"Virements de fonds",601:"Achats de marchandises",6031:"Variation des stocks de marchandises",602:"Achats de matières premières",604:"Achats stockés de matières et fournitures",6051:"Eau",6052:"Électricité",6055:"Fournitures de bureau",608:"Achats d'emballages",611:"Transports sur achats",612:"Transports sur ventes",614:"Transports du personnel",618:"Autres frais de transport",622:"Locations et charges locatives",624:"Entretien, réparations et maintenance",625:"Primes d'assurance",627:"Publicité, relations publiques",628:"Frais de télécommunications",631:"Frais bancaires",632:"Rémunérations d'intermédiaires et de conseils",638:"Autres charges externes",641:"Impôts et taxes directs",6412:"Patentes, licences et taxes annexes",645:"Impôts et taxes indirects",658:"Charges diverses",661:"Rémunérations du personnel",664:"Charges sociales",671:"Intérêts des emprunts",681:"Dotations aux amortissements",701:"Ventes de marchandises",702:"Ventes de produits finis",705:"Travaux facturés",706:"Services vendus",707:"Produits accessoires",758:"Produits divers",891:"Impôts sur les bénéfices"};
+const ym = d => { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); };
+function dueOf(c, ctx) {
+  if (!c.debut || !PRIX[c.offre]) return 0;
+  const end = Math.min(c.fin ? ym(c.fin) : 1e9, ym(ctx.today()));
+  return Math.max(0, end - ym(c.debut) + 1) * PRIX[c.offre];
+}
+const paidOf = (code, ctx) => ctx.get("paiements").filter(p => p.client === code).reduce((s, p) => s + (Number(p.montant) || 0), 0);
+const pieceDelay = (r, ctx) => r.recu ? ctx.days(r.recu, r.traite || ctx.today()) : "";
+const pieceAlert = (r, ctx) => (["Validée", "Rejetée"].includes(r.statut) || !r.recu) ? "" : (pieceDelay(r, ctx) > 5 ? "Hors délai" : "");
+const echJ = (r, ctx) => r.limite ? ctx.days(ctx.today(), r.limite) : "";
+const echA = (r, ctx) => !r.limite ? "" : r.statut === "Fait" ? "Fait" : echJ(r, ctx) < 0 ? "En retard" : echJ(r, ctx) <= 7 ? "Urgent" : "À venir";
+const nomCli = (code, ctx) => (ctx.byKey("clients", "code", code) || {}).nom || "";
+const cliF = {k: "client", label: "Client", type: "select", from: "clients", key: "code", labelKey: "nom", req: true, list: true};
+
+window.APP = {
+  slug: "tresoria_tpe",
+  tabs: [{id: "dash", label: "Tableau de bord", kind: "dash"}, {id: "clients", label: "Clients"}, {id: "pieces", label: "Pièces reçues"},
+         {id: "ecritures", label: "Écritures"}, {id: "paiements", label: "Paiements"}, {id: "echeances", label: "Échéances"}, {id: "point", label: "Point client", kind: "custom"}],
+  collections: {
+    clients: {title: "Clients abonnés", add: "Nouveau client", unique: "code", empty: "Aucun client pour l'instant. Commencez par « Nouveau client ».",
+      help: "La lettre de mission du comptable agréé et le consentement au traitement des données doivent être signés avant tout travail.",
+      sort: (a, b) => String(a.code).localeCompare(String(b.code)),
+      fields: [
+        {k: "code", label: "Code", req: true, list: true}, {k: "nom", label: "Raison sociale", req: true, list: true}, {k: "gerant", label: "Gérant", list: true},
+        {k: "tel", label: "Téléphone WhatsApp", list: true}, {k: "commune", label: "Commune", type: "select", options: ["Cotonou", "Abomey-Calavi", "Porto-Novo", "Sèmè-Podji", "Ouidah", "Parakou", "Bohicon", "Autre"]},
+        {k: "secteur", label: "Secteur", type: "select", options: ["Commerce de détail", "Commerce de gros", "Restauration", "Artisanat", "Transport", "Services", "BTP", "Agriculture", "Santé", "Autre"]},
+        {k: "ifu", label: "IFU"}, {k: "rccm", label: "RCCM"}, {k: "regime", label: "Régime fiscal", type: "select", options: ["TPS", "Réel simplifié", "Réel normal", "Non immatriculé"]},
+        {k: "offre", label: "Offre", type: "select", options: Object.keys(PRIX), req: true, list: true},
+        {k: "prix", label: "Prix mensuel", calc: r => PRIX[r.offre] || "", fmt: "money", list: true},
+        {k: "debut", label: "Date de début", type: "date", req: true}, {k: "fin", label: "Date de fin", type: "date"},
+        {k: "statut", label: "Statut", type: "select", options: ["Actif", "Suspendu", "Résilié", "Prospect"], req: true, list: true, def: "Actif"},
+        {k: "resp", label: "Responsable", type: "select", options: EQUIPE, list: true},
+        {k: "lm", label: "Lettre de mission signée", type: "select", options: ["Oui", "Non"], list: true, def: "Non"},
+        {k: "rgpd", label: "Consentement données", type: "select", options: ["Oui", "Non"], def: "Non"},
+        {k: "reste", label: "Reste dû à ce jour", calc: (r, c) => dueOf(r, c) - paidOf(r.code, c), fmt: "money", list: true, tone: (r, c) => (dueOf(r, c) - paidOf(r.code, c)) > (PRIX[r.offre] || 0) ? "bad" : ""},
+        {k: "obs", label: "Observations", type: "textarea", wide: true}]},
+    pieces: {title: "Pièces reçues", add: "Nouvelle pièce", empty: "Aucune pièce enregistrée. Chaque photo ou note vocale reçue sur WhatsApp devient une ligne ici.",
+      sort: (a, b) => String(b.recu).localeCompare(String(a.recu)),
+      fields: [
+        {k: "num", label: "N° pièce", req: true, list: true}, {k: "recu", label: "Reçue le", type: "date", req: true, list: true, def: c => c.today()}, cliF,
+        {k: "nomc", label: "Nom du client", calc: (r, c) => nomCli(r.client, c), list: true},
+        {k: "type", label: "Type", type: "select", options: ["Facture de vente", "Facture d'achat", "Reçu", "Relevé mobile money", "Relevé bancaire", "Note vocale", "Bulletin de paie", "Avis d'imposition", "Autre"], list: true},
+        {k: "montant", label: "Montant", type: "number", fmt: "money", list: true}, {k: "canal", label: "Canal", type: "select", options: ["WhatsApp", "Visite", "Courriel", "Autre"], def: "WhatsApp"},
+        {k: "statut", label: "Statut", type: "select", options: ["Reçue", "En cours", "Saisie", "Validée", "Rejetée"], req: true, list: true, def: "Reçue"},
+        {k: "par", label: "Traité par", type: "select", options: EQUIPE, list: true}, {k: "traite", label: "Traitée le", type: "date"},
+        {k: "delai", label: "Délai (jours)", calc: pieceDelay, fmt: "num", list: true}, {k: "alerte", label: "Alerte", calc: pieceAlert, list: true, tone: (r, c) => pieceAlert(r, c) ? "bad" : ""},
+        {k: "com", label: "Commentaire", type: "textarea", wide: true}]},
+    ecritures: {title: "Écritures comptables", add: "Nouvelle écriture", empty: "Aucune écriture. Saisissez une ligne par mouvement, avec le numéro de la pièce.",
+      help: "Chaque pièce doit être équilibrée : total des débits = total des crédits pour le même client et le même numéro de pièce.",
+      sort: (a, b) => String(b.date).localeCompare(String(a.date)) || String(a.piece).localeCompare(String(b.piece)),
+      fields: [
+        {k: "date", label: "Date", type: "date", req: true, list: true, def: c => c.today()}, cliF, {k: "piece", label: "N° pièce", req: true, list: true},
+        {k: "journal", label: "Journal", type: "select", options: ["AC", "VT", "CA", "BQ", "MM", "OD"], list: true},
+        {k: "compte", label: "Compte", req: true, list: true}, {k: "intitule", label: "Intitulé", calc: r => PLAN[r.compte] || (r.compte ? "Compte hors liste" : ""), list: true},
+        {k: "lib", label: "Libellé", list: true, wide: true}, {k: "debit", label: "Débit", type: "number", fmt: "money", list: true}, {k: "credit", label: "Crédit", type: "number", fmt: "money", list: true},
+        {k: "eq", label: "Équilibre", list: true, calc: (r, c) => { const l = c.get("ecritures").filter(x => x.client === r.client && x.piece === r.piece); const d = l.reduce((s, x) => s + (Number(x.debit) || 0) - (Number(x.credit) || 0), 0); return Math.abs(d) < 0.5 ? "OK" : "Déséquilibrée"; },
+         tone: (r, c) => { const l = c.get("ecritures").filter(x => x.client === r.client && x.piece === r.piece); const d = l.reduce((s, x) => s + (Number(x.debit) || 0) - (Number(x.credit) || 0), 0); return Math.abs(d) < 0.5 ? "good" : "bad"; }},
+        {k: "valide", label: "Validé par", type: "select", options: EQUIPE}]},
+    paiements: {title: "Paiements des abonnements", add: "Nouveau paiement", empty: "Aucun paiement enregistré.",
+      sort: (a, b) => String(b.date).localeCompare(String(a.date)),
+      fields: [cliF, {k: "nomc", label: "Nom du client", calc: (r, c) => nomCli(r.client, c), list: true}, {k: "mois", label: "Mois payé", type: "month", req: true, list: true},
+        {k: "montant", label: "Montant", type: "number", fmt: "money", req: true, list: true},
+        {k: "mode", label: "Mode", type: "select", options: ["MTN MoMo", "Moov Money", "Celtiis Cash", "Espèces", "Virement"], list: true},
+        {k: "date", label: "Date de paiement", type: "date", req: true, list: true, def: c => c.today()}, {k: "ref", label: "Référence de la transaction"}]},
+    echeances: {title: "Échéances fiscales et sociales", add: "Nouvelle échéance", empty: "Aucune échéance saisie. Les dates limites sont à vérifier auprès de la DGI et de la CNSS.",
+      sort: (a, b) => String(a.limite).localeCompare(String(b.limite)),
+      fields: [cliF, {k: "nomc", label: "Nom du client", calc: (r, c) => nomCli(r.client, c), list: true},
+        {k: "obl", label: "Obligation", type: "select", options: ["Déclaration de TVA", "Impôts et cotisations sur salaires", "Acompte d'impôt", "Déclaration de TPS", "États financiers annuels", "Patente", "Autre"], req: true, list: true},
+        {k: "periode", label: "Période", list: true}, {k: "limite", label: "Date limite", type: "date", req: true, list: true},
+        {k: "statut", label: "Statut", type: "select", options: ["À faire", "Fait"], def: "À faire", list: true}, {k: "rappel", label: "Rappel envoyé le", type: "date"},
+        {k: "jours", label: "Jours restants", calc: echJ, fmt: "num", list: true}, {k: "alerte", label: "Alerte", calc: echA, list: true, tone: (r, c) => ({"En retard": "bad", "Urgent": "warn", "Fait": "good"})[echA(r, c)] || ""}]},
+  },
+  kpis(c) {
+    const cl = c.get("clients"), act = cl.filter(x => x.statut === "Actif");
+    const mrr = act.reduce((s, x) => s + (PRIX[x.offre] || 0), 0);
+    const imp = cl.reduce((s, x) => s + Math.max(0, dueOf(x, c) - paidOf(x.code, c)), 0);
+    const pend = c.get("pieces").filter(p => ["Reçue", "En cours"].includes(p.statut)).length;
+    const late = c.get("pieces").filter(p => pieceAlert(p, c)).length;
+    const urg = c.get("echeances").filter(e => echA(e, c) === "Urgent").length, ret = c.get("echeances").filter(e => echA(e, c) === "En retard").length;
+    const nolm = act.filter(x => x.lm !== "Oui").length;
+    return [{label: "Abonnés actifs", value: c.fmt.num(act.length) || "0"}, {label: "Revenu mensuel récurrent", value: c.fmt.money(mrr) || "0 F", tone: "good"},
+      {label: "Impayés à ce jour", value: c.fmt.money(imp) || "0 F", tone: imp > 0 ? "warn" : ""}, {label: "Pièces en attente", value: String(pend), sub: late ? late + " hors délai" : "", tone: late ? "bad" : ""},
+      {label: "Échéances urgentes", value: String(urg), tone: urg ? "warn" : ""}, {label: "Échéances en retard", value: String(ret), tone: ret ? "bad" : ""},
+      {label: "Clients actifs sans lettre de mission", value: String(nolm), tone: nolm ? "bad" : "good", sub: nolm ? "À régulariser avant tout travail" : "Conformité respectée"}];
+  },
+  panels(c) {
+    const e = c.esc; const cl = c.get("clients");
+    const lst = (items, emp) => items.length ? `<ul>${items.join("")}</ul>` : `<p class="help">${emp}</p>`;
+    const urg = c.get("echeances").filter(x => ["Urgent", "En retard"].includes(echA(x, c))).sort((a, b) => String(a.limite).localeCompare(String(b.limite))).slice(0, 8)
+      .map(x => `<li><span>${e(nomCli(x.client, c))} · ${e(x.obl)}</span><em>${e(c.fmt.date(x.limite))}</em></li>`);
+    const pcs = c.get("pieces").filter(p => pieceAlert(p, c)).slice(0, 8).map(p => `<li><span>${e(p.num)} · ${e(nomCli(p.client, c))}</span><em>${e(pieceDelay(p, c))} j</em></li>`);
+    const dues = cl.map(x => [x, dueOf(x, c) - paidOf(x.code, c)]).filter(([x, d]) => d > (PRIX[x.offre] || 0)).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([x, d]) => `<li><span>${e(x.nom)} · ${e(x.tel || "")}</span><em>${e(c.fmt.money(d))}</em></li>`);
+    const act = cl.filter(x => x.statut === "Actif"); const tot = act.length || 1;
+    const offers = Object.keys(PRIX).map(o => { const n = act.filter(x => x.offre === o).length; return `<div class="meter"><span>${e(o)}</span><span class="t"><i style="width:${(n / tot * 100).toFixed(1)}%"></i></span><b>${n}</b></div>`; }).join("");
+    const load = EQUIPE.map(m => { const n = c.get("pieces").filter(p => p.par === m && ["Reçue", "En cours"].includes(p.statut)).length; return `<li><span>${e(m)}</span><em>${n} pièce(s) en attente</em></li>`; });
+    return `<section class="panels">
+      <div class="panel"><h3>Échéances à traiter</h3>${lst(urg, "Aucune échéance urgente.")}</div>
+      <div class="panel"><h3>Pièces hors délai (plus de 5 jours)</h3>${lst(pcs, "Toutes les pièces sont traitées dans les délais.")}</div>
+      <div class="panel"><h3>Clients à relancer (plus d'un mois dû)</h3>${lst(dues, "Aucun client en retard de paiement.")}</div>
+      <div class="panel"><h3>Abonnés actifs par offre</h3>${offers}<h3 style="margin-top:16px">Charge de l'équipe</h3><ul>${load.join("")}</ul></div></section>`;
+  },
+  custom: {
+    point: {
+      render(c) {
+        const e = c.esc, S = c.S; const cl = c.get("clients");
+        if (!S.pcClient && cl.length) S.pcClient = cl[0].code;
+        if (!S.pcYear) S.pcYear = String(new Date().getFullYear());
+        const cli = c.byKey("clients", "code", S.pcClient) || {};
+        const L = c.get("ecritures").filter(x => x.client === S.pcClient);
+        const yr = L.filter(x => String(x.date).slice(0, 4) === S.pcYear), upto = L.filter(x => String(x.date).slice(0, 4) <= S.pcYear);
+        const sum = (arr, pre, sign) => arr.filter(x => String(x.compte).startsWith(pre)).reduce((s, x) => s + sign * ((Number(x.debit) || 0) - (Number(x.credit) || 0)), 0);
+        const ventes = sum(yr, "70", -1), autres = sum(yr, "75", -1) + sum(yr, "77", -1);
+        const ch = ["60", "61", "62", "63", "64", "65", "66", "67", "68", "89"].reduce((s, p) => s + sum(yr, p, 1), 0);
+        const res = ventes + autres - ch;
+        const caisse = sum(upto, "57", 1), bq = sum(upto, "52", 1), mm = sum(upto, "55", 1), tre = caisse + bq + mm;
+        const next = c.get("echeances").filter(x => x.client === S.pcClient && x.statut !== "Fait" && x.limite).sort((a, b) => String(a.limite).localeCompare(String(b.limite)))[0];
+        const pend = c.get("pieces").filter(p => p.client === S.pcClient && ["Reçue", "En cours"].includes(p.statut)).length;
+        const m = c.fmt.money;
+        S.pcMsg = `Bonjour ${cli.gerant || ""}, voici le point de ${cli.nom || ""} pour ${S.pcYear} :\n• Ventes : ${m(ventes) || "0 F"}\n• Charges : ${m(ch) || "0 F"}\n• Résultat : ${m(res) || "0 F"}\n• Trésorerie disponible (caisse, banque, mobile money) : ${m(tre) || "0 F"}\n` +
+          (next ? `• Prochaine échéance : ${next.obl} le ${c.fmt.date(next.limite)}\n` : "") + (pend ? `• ${pend} pièce(s) en cours de traitement\n` : "") + `Envoyez-nous vos nouvelles pièces ici. L'équipe TRÉSORIA`;
+        const opts = cl.slice().sort((a, b) => String(a.code).localeCompare(String(b.code))).map(x => `<option value="${e(x.code)}" ${x.code === S.pcClient ? "selected" : ""}>${e(x.code)} · ${e(x.nom)}</option>`).join("");
+        const row = (l, v, cls) => `<div class="row ${cls || ""}"><span>${e(l)}</span><b>${e(m(v) || "0 F")}</b></div>`;
+        if (!cl.length) return `<div class="bar"><h2>Point client</h2></div><p class="empty">Ajoutez d'abord un client.</p>`;
+        return `<div class="bar"><h2>Point client</h2></div>
+          <div class="ctrls"><label>Client<select data-live="pcClient">${opts}</select></label><label>Année<input data-live="pcYear" type="number" value="${e(S.pcYear)}" min="2020" max="2100"></label></div>
+          <div class="pc"><div class="panel"><h3>Compte de résultat simplifié ${e(S.pcYear)}</h3>${row("Ventes et prestations (70)", ventes)}${row("Autres produits (75, 77)", autres)}${row("Charges (60 à 68, 89)", ch)}${row("Résultat", res, "tot")}
+          <h3 style="margin-top:16px">Trésorerie à fin ${e(S.pcYear)}</h3>${row("Caisse (57)", caisse)}${row("Banque (52)", bq)}${row("Mobile money (55)", mm)}${row("Trésorerie disponible", tre, "tot")}</div>
+          <div class="panel"><h3>Message WhatsApp prêt à envoyer</h3><div class="msg">${e(S.pcMsg)}</div><p><button class="btn" data-act="copy">Copier le message</button></p>
+          <p class="note">Calculé à partir des écritures saisies pour ce client. Vérifiez la validation des écritures avant envoi.</p></div></div>`;
+      }
+    }
+  },
+  onLive(el, c) { c.S[el.dataset.live] = el.value; },
+  actions: {
+    async copy(btn, c, render, st) { try { await navigator.clipboard.writeText(c.S.pcMsg || ""); st("Message copié", "ok"); } catch (e) { st("Copie refusée par le navigateur : sélectionnez le texte", "warn"); } }
+  }
+};
+}
+
+</script>
+<script>
+{
+/* Moteur générique : collections, formulaires, tableaux, tableau de bord (données dans le classeur Google Sheets). */
+const CFG = window.APP;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = new Intl.NumberFormat("fr-FR", {maximumFractionDigits: 0});
+const pf = new Intl.NumberFormat("fr-FR", {style: "percent", maximumFractionDigits: 2});
+const fmt = {
+  money: v => (v === "" || v == null || isNaN(v)) ? "" : nf.format(v) + " F",
+  num: v => (v === "" || v == null || isNaN(v)) ? "" : nf.format(v),
+  pct: v => (v === "" || v == null || isNaN(v)) ? "" : pf.format(v),
+  date: v => v ? v.split("-").reverse().join("/") : "",
+  text: v => v ?? ""
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const S = {data: {}, tab: CFG.tabs[0].id, q: {}, db: null, ro: false, loaded: {}};
+for (const c of Object.keys(CFG.collections)) S.data[c] = [];
+const ctx = {S, days, today, fmt, esc, get: c => S.data[c], byKey: (c, k, v) => S.data[c].find(r => r[k] === v)};
+CFG.ctx = ctx;
+
+function setStatus(t, tone) { const e = $("#status"); e.textContent = t; e.dataset.tone = tone || ""; }
+
+function nav() {
+  $("#tabs").innerHTML = CFG.tabs.map(t => `<button class="tab" role="tab" aria-selected="${t.id === S.tab}" data-t="${t.id}">${esc(t.label)}</button>`).join("");
+}
+function render() {
+  nav();
+  const t = CFG.tabs.find(x => x.id === S.tab);
+  const v = $("#view");
+  if (t.kind === "dash") v.innerHTML = renderDash();
+  else if (t.kind === "custom") v.innerHTML = CFG.custom[t.id].render(ctx);
+  else v.innerHTML = renderList(t.id);
+  if (t.kind === "custom" && CFG.custom[t.id].after) CFG.custom[t.id].after(ctx, render);
+}
+function renderDash() {
+  const k = CFG.kpis(ctx);
+  const cards = k.map(x => `<div class="kpi" data-tone="${x.tone || ""}"><span>${esc(x.label)}</span><b>${esc(x.value)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</div>`).join("");
+  return `<section class="kpis">${cards}</section>${CFG.panels(ctx)}`;
+}
+function cellVal(f, r) {
+  const raw = f.calc ? f.calc(r, ctx) : r[f.k];
+  return (fmt[f.fmt || (f.type === "date" ? "date" : f.type === "number" ? "num" : "text")])(raw);
+}
+function renderList(cid) {
+  const col = CFG.collections[cid];
+  const q = (S.q[cid] || "").toLowerCase();
+  let rows = S.data[cid].slice();
+  if (col.sort) rows.sort(col.sort);
+  if (q) rows = rows.filter(r => col.fields.some(f => String(cellVal(f, r)).toLowerCase().includes(q)));
+  const shown = col.fields.filter(f => f.list);
+  const head = shown.map(f => `<th class="${f.type === "number" || f.fmt === "money" || f.fmt === "pct" || f.fmt === "num" ? "n" : ""}">${esc(f.label)}</th>`).join("");
+  const body = rows.map(r => `<tr data-id="${esc(r._id)}" tabindex="0">${shown.map(f => {
+    const v = cellVal(f, r); const tone = f.tone ? f.tone(r, ctx) : "";
+    const n = f.type === "number" || ["money", "pct", "num"].includes(f.fmt);
+    return `<td class="${n ? "n" : ""}" ${tone ? `data-tone="${tone}"` : ""}>${esc(v)}</td>`;
+  }).join("")}</tr>`).join("");
+  const empty = !S.loaded[cid] ? `<p class="empty">Chargement des données…</p>` : (!S.data[cid].length ? `<p class="empty">${esc(col.empty)}</p>` : (!rows.length ? `<p class="empty">Aucun résultat pour cette recherche.</p>` : ""));
+  return `<div class="bar"><h2>${esc(col.title)} <small>${S.data[cid].length}</small></h2>
+    <input class="search" type="search" placeholder="Rechercher" value="${esc(S.q[cid] || "")}" data-c="${cid}" aria-label="Rechercher">
+    <button class="btn ghost" data-export="${cid}">Exporter</button>
+    <button class="btn" data-new="${cid}" ${S.ro ? "disabled" : ""}>${esc(col.add)}</button></div>
+    ${col.help ? `<p class="help">${esc(col.help)}</p>` : ""}
+    <div class="scroll"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${empty}`;
+}
+function options(f) {
+  if (f.from) return S.data[f.from].slice().sort((a, b) => String(a[f.key]).localeCompare(String(b[f.key]))).map(r => [r[f.key], `${r[f.key]} · ${r[f.labelKey] || ""}`]);
+  return (f.options || []).map(o => [o, o]);
+}
+function openForm(cid, rec) {
+  const col = CFG.collections[cid]; const r = rec || {};
+  const inputs = col.fields.filter(f => !f.calc).map(f => {
+    const v = r[f.k] ?? (f.def != null ? (typeof f.def === "function" ? f.def(ctx) : f.def) : "");
+    let inp;
+    if (f.type === "select") inp = `<select id="f_${f.k}" ${f.req ? "required" : ""}><option value=""></option>${options(f).map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lab)}</option>`).join("")}</select>`;
+    else if (f.type === "textarea") inp = `<textarea id="f_${f.k}" rows="3">${esc(v)}</textarea>`;
+    else inp = `<input id="f_${f.k}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "month" ? "month" : "text"}" ${f.type === "number" ? 'step="any" inputmode="decimal"' : ""} value="${esc(v)}" ${f.req ? "required" : ""}>`;
+    return `<label class="${f.wide ? "wide" : ""}"><span>${esc(f.label)}${f.req ? " *" : ""}</span>${inp}</label>`;
+  }).join("");
+  const calc = rec ? col.fields.filter(f => f.calc).map(f => `<div><span>${esc(f.label)}</span><b>${esc(cellVal(f, r)) || "-"}</b></div>`).join("") : "";
+  $("#dlg").innerHTML = `<form class="card" id="frm"><header><h3>${rec ? "Modifier" : esc(col.add)}</h3><button type="button" class="x" data-close aria-label="Fermer">×</button></header>
+    <div class="grid">${inputs}</div>${calc ? `<div class="calcs">${calc}</div>` : ""}<p class="err" id="ferr"></p>
+    <footer>${rec ? `<button type="button" class="btn danger" id="del">Supprimer</button>` : ""}<span></span><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn" ${S.ro ? "disabled" : ""}>Enregistrer</button></footer></form>`;
+  $("#dlg").hidden = false; const first = $("#dlg input, #dlg select"); if (first) first.focus();
+  $("#frm").onsubmit = async e => {
+    e.preventDefault();
+    const o = {};
+    for (const f of col.fields.filter(f => !f.calc)) {
+      let v = $("#f_" + f.k).value.trim();
+      if (f.type === "number") v = v === "" ? "" : Number(v.replace(",", "."));
+      o[f.k] = v;
+    }
+    const miss = col.fields.filter(f => f.req && (o[f.k] === "" || o[f.k] == null));
+    if (miss.length) { $("#ferr").textContent = "Champs obligatoires : " + miss.map(f => f.label).join(", "); return; }
+    if (col.unique) { const dup = S.data[cid].find(x => x[col.unique] === o[col.unique] && x._id !== r._id); if (dup) { $("#ferr").textContent = "Ce code existe déjà."; return; } }
+    try {
+      if (!S.db) throw {code: "offline"};
+      const ref = rec ? S.db.collection(cid).doc(rec._id) : S.db.collection(cid).doc();
+      o._maj = new Date().toISOString();
+      await ref.set(o); close(); setStatus("Enregistré", "ok");
+    } catch (er) { $("#ferr").textContent = er.code === "quota_exceeded" ? "Capacité de la base atteinte : exportez puis supprimez d'anciens enregistrements." : (er.code === "invalid_argument" ? "Vous n'avez pas le droit de modifier ces données." : "Enregistrement impossible pour le moment. Réessayez."); if (er.code === "invalid_argument") S.ro = true; }
+  };
+  if (rec) $("#del").onclick = async ev => {
+    const b = ev.currentTarget;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirmer la suppression"; return; }
+    try { await S.db.collection(cid).doc(rec._id).delete(); close(); setStatus("Supprimé", "ok"); } catch (er) { $("#ferr").textContent = "Suppression impossible."; }
+  };
+}
+function close() { $("#dlg").hidden = true; $("#dlg").innerHTML = ""; }
+function toCSV(cid) {
+  const col = CFG.collections[cid];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return "﻿" + [col.fields.map(f => q(f.label)).join(";"), ...S.data[cid].map(r => col.fields.map(f => q(f.calc ? f.calc(r, ctx) : r[f.k])).join(";"))].join("\n");
+}
+async function exportCSV(cid) {
+  const data = toCSV(cid); const name = `${CFG.slug}_${cid}_${today()}.csv`;
+  try { const d = await claude.use("downloads"); if (!d) throw 0; await d.save({filename: name, data}); setStatus("Fichier proposé au téléchargement", "ok"); }
+  catch (e) { try { await navigator.clipboard.writeText(data); setStatus("Export copié dans le presse-papiers (collez-le dans Excel)", "ok"); } catch (e2) { setStatus("Export impossible dans cette fenêtre", "warn"); } }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-t],[data-new],[data-close],[data-export],tr[data-id],[data-act]");
+  if (!t) return;
+  if (t.dataset.t) { S.tab = t.dataset.t; if (location) try { history.replaceState(null, "", "#" + S.tab); } catch (x) {} render(); }
+  else if (t.dataset.new) openForm(t.dataset.new);
+  else if (t.hasAttribute("data-close")) close();
+  else if (t.dataset.export) exportCSV(t.dataset.export);
+  else if (t.dataset.act && CFG.actions && CFG.actions[t.dataset.act]) CFG.actions[t.dataset.act](t, ctx, render, setStatus);
+  else if (t.dataset.id) { const cid = CFG.tabs.find(x => x.id === S.tab).id; const rec = S.data[cid].find(r => r._id === t.dataset.id); if (rec) openForm(cid, rec); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#dlg").hidden) close();
+  if (e.key === "Enter" && e.target.matches("tr[data-id]")) e.target.click();
+});
+document.addEventListener("input", e => {
+  if (e.target.matches(".search")) { const c = e.target.dataset.c; S.q[c] = e.target.value; const pos = e.target.selectionStart; render(); const s = $(".search"); s.focus(); s.setSelectionRange(pos, pos); }
+});
+document.addEventListener("change", e => { if (e.target.matches("[data-live]") && CFG.onLive) { CFG.onLive(e.target, ctx); render(); } });
+
+const h = (location.hash || "").slice(1); if (CFG.tabs.some(t => t.id === h)) S.tab = h;
+render();
+(async () => {
+  const timer = setTimeout(() => setStatus("Données inaccessibles pour l'instant : vérifiez la connexion.", "warn"), 10000);
+  let db = null;
+  try { db = await claude.use("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); setStatus("Serveur indisponible : rechargez la page.", "warn"); for (const c in S.loaded) S.loaded[c] = true; Object.keys(CFG.collections).forEach(c => S.loaded[c] = true); render(); return; }
+  S.db = db;
+  try { const u = await claude.use("user"); if (u && u.can) { const w = await u.can("data.write"); if (w === false) { S.ro = true; setStatus("Lecture seule", "warn"); } } } catch (e) {}
+  for (const cid of Object.keys(CFG.collections)) {
+    db.collection(cid).onSnapshot(snap => {
+      clearTimeout(timer);
+      S.data[cid] = snap.docs.map(d => Object.assign({_id: d.id}, d.data()));
+      S.loaded[cid] = true; if (!snap.metadata.fromCache && !S.ro) setStatus("Synchronisé", "ok");
+      if ($("#dlg").hidden) render();
+    }, err => { clearTimeout(timer); S.loaded[cid] = true; setStatus(err.code === "revoked" ? "Accès retiré" : "Lecture des données impossible", "warn"); render(); });
+  }
+  if (CFG.docs) for (const [k, path] of Object.entries(CFG.docs)) {
+    db.doc(path).onSnapshot(d => { S[k] = d.exists ? d.data() : null; if ($("#dlg").hidden) render(); }, () => {});
+  }
+})();
+}
+
+</script>
+<script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+</body>
+</html>
