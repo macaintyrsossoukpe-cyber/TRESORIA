@@ -13,6 +13,14 @@ Application web installable (PWA) :
 - **iPhone (Safari)** : Partager → « Sur l'écran d'accueil ».
 - **Ordinateur (Chrome ou Edge)** : icône « Installer » dans la barre d'adresse.
 
+## Fonctionnement hors connexion
+
+Une fois connecté une première fois sur un appareil, le logiciel s'ouvre et fonctionne sans internet. Les registres sont gardés sur l'appareil, et chaque ajout, modification ou suppression est appliqué immédiatement puis mis en file d'attente. Le bandeau d'état indique « Hors connexion · n modification(s) en attente ». Dès que la connexion revient, les modifications sont envoyées au serveur dans l'ordre et les données des deux associés sont réunies.
+
+- La session reste ouverte 30 jours, et ce délai est prolongé à chaque utilisation.
+- La déconnexion est bloquée tant que des modifications n'ont pas été envoyées.
+- Si les deux associés modifient la même fiche hors connexion, la dernière modification envoyée l'emporte.
+
 ## Données partagées entre les associés
 
 Les pages sont hébergées ici, sur GitHub Pages. Les données ne sont pas enregistrées sur GitHub. Elles se trouvent dans un classeur Google Sheets privé, auquel les pages accèdent par un petit serveur Google Apps Script (`serveur/Code.gs`). L'accès se fait par identifiant et mot de passe ; il y a un compte par associé.

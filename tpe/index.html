@@ -105,7 +105,7 @@ input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1p
     return fetch(srv, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
                        body: JSON.stringify({fn: fn, args: args})})
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); },
-            function () { throw {code: "server", message: "Serveur injoignable. Vérifiez la connexion internet."}; })
+            function () { throw {code: "net", message: "Pas de connexion au serveur. Vérifiez la connexion internet."}; })
       .then(function (o) {
         if (o.ok) return o.result;
         if (/AUTH/.test(o.error)) { lost(); throw {code: "auth", message: o.error}; }
@@ -173,13 +173,16 @@ input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1p
     TOKEN = r.token; NOM = r.nom;
     try { localStorage.setItem("tr_token", TOKEN); localStorage.setItem("tr_nom", NOM); } catch (e) {}
     var d = document.getElementById("auth"); if (d) d.hidden = true;
-    who(); resolveReady(db); refresh();
+    who(); resolveReady(db); deliver(true); refresh();
   }
   function who() {
     var b = document.querySelector(".brand"); if (!b) return;
     var w = document.getElementById("who"); if (!w) { w = document.createElement("span"); w.id = "who"; b.appendChild(w); }
     w.innerHTML = ""; w.appendChild(document.createTextNode(NOM)); var x = document.createElement("button"); x.textContent = "Déconnexion"; w.appendChild(x);
-    x.onclick = function () { api("deconnexion").catch(function () {}); lost(); };
+    x.onclick = function () {
+      if (queue.length) { status("Déconnexion impossible : " + queue.length + " modification(s) pas encore envoyée(s). Reconnectez-vous à internet.", "warn"); return; }
+      api("deconnexion").catch(function () {}); cache = {srv: getSrv(), data: {}, docs: {}}; lsSet(CK, cache); lost();
+    };
   }
   function lost() {
     TOKEN = null; try { localStorage.removeItem("tr_token"); localStorage.removeItem("tr_nom"); } catch (e) {}
@@ -187,13 +190,15 @@ input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1p
   }
   function start() {
     if (!getSrv()) { showServer(); return; }
-    if (TOKEN) {
-      api("lireTout", [], []).then(function () { var d = document.getElementById("auth"); if (d) d.hidden = true; who(); resolveReady(db); refresh(); })
-        .catch(function (er) { if (er.code !== "auth") offline(er.message); });
+    if (cache.srv !== getSrv()) { cache = {srv: getSrv(), data: {}, docs: {}}; lsSet(CK, cache); }
+    if (TOKEN) {                       // session mémorisée : ouverture immédiate sur les données locales
+      var d = document.getElementById("auth"); if (d) d.hidden = true;
+      who(); resolveReady(db); deliver(true); refresh();
       return;
     }
     box('<form><h2>TRÉSORIA</h2><p>Connexion au serveur…</p></form>');
-    call("etatComptes").then(function (s) { s.configure ? showLogin() : showSetup(); }).catch(function (er) { offline(er.message); });
+    call("etatComptes").then(function (s) { s.configure ? showLogin() : showSetup(); })
+      .catch(function (er) { offline(er.code === "net" ? "La première connexion sur cet appareil nécessite internet. Ensuite, le logiciel fonctionne aussi hors connexion." : er.message); });
   }
   function offline(m) {
     box('<form id="of"><h2>TRÉSORIA</h2><p>' + esc_(m || "Serveur injoignable.") + '</p>' +
@@ -204,40 +209,90 @@ input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1p
   }
   function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 
-  /* ---------- base de données (même interface que le moteur) */
-  var subs = {}, dsubs = {}, timer = null, inflight = false;
+  /* ---------- base de données locale et synchronisation (même interface que le moteur)
+     Les registres sont gardés sur l'appareil : le logiciel fonctionne hors connexion.
+     Chaque modification est appliquée immédiatement sur l'appareil, mise en file d'attente,
+     puis envoyée au serveur dès que la connexion revient. */
+  var CK = "tr_cache", QK = "tr_queue";
+  function lsGet(k, d) { try { var x = localStorage.getItem(k); return x ? JSON.parse(x) : d; } catch (e) { return d; } }
+  function lsSet(k, x) { try { localStorage.setItem(k, JSON.stringify(x)); } catch (e) {} }
+  var cache = lsGet(CK, null), queue = lsGet(QK, []);
+  if (!cache || cache.srv !== getSrv()) cache = {srv: getSrv(), data: {}, docs: {}};
+  var subs = {}, dsubs = {}, timer = null, busyNet = false, online = false;
+
+  function status(t, tone) { var e = document.getElementById("status"); if (e) { e.textContent = t; e.dataset.tone = tone || ""; } }
   function labels(c) { var o = {}; try { (window.APP.collections[c].fields || []).forEach(function (f) { if (!f.calc) o[f.k] = f.label; }); } catch (e) {} return o; }
-  function snap(rows) { return {docs: rows.map(function (r) { var id = r._id, d = Object.assign({}, r); delete d._id; return {id: id, exists: true, data: function () { return d; }}; }), metadata: {fromCache: false}}; }
+  function snap(rows, fc) { return {docs: rows.map(function (r) { var id = r._id, d = Object.assign({}, r); delete d._id; return {id: id, exists: true, data: function () { return d; }}; }), metadata: {fromCache: fc}}; }
+  function apply(op) {
+    if (op.t === "doc") { cache.docs[op.c + "/" + op.id] = op.o; return; }
+    var rows = (cache.data[op.c] = cache.data[op.c] || []), i = rows.findIndex(function (r) { return r._id === op.id; });
+    if (op.t === "del") { if (i >= 0) rows.splice(i, 1); return; }
+    var rec = Object.assign({}, op.o, {_id: op.id});
+    if (i >= 0) rows[i] = rec; else rows.push(rec);
+    // les documents de type « c/id » lus par le moteur suivent aussi la collection
+    if (cache.docs[op.c + "/" + op.id] !== undefined) cache.docs[op.c + "/" + op.id] = op.o;
+  }
+  function deliver(fc) {
+    Object.keys(subs).forEach(function (c) { var s = snap(cache.data[c] || [], fc); subs[c].forEach(function (f) { f(s); }); });
+    Object.keys(dsubs).forEach(function (p) { var d = cache.docs[p]; dsubs[p].forEach(function (f) { f({exists: !!d, data: function () { return d || undefined; }}); }); });
+    if (fc) {
+      if (queue.length) status((online ? "Envoi en cours · " : "Hors connexion · ") + queue.length + " modification(s) en attente", "warn");
+      else if (!online) status("Hors connexion · données de la dernière synchronisation", "warn");
+    }
+  }
+  function flush() {
+    if (!queue.length) return Promise.resolve(true);
+    var op = queue[0], p = op.t === "set" ? api("ecrire", op.c, op.id, op.o, op.lab)
+                         : op.t === "del" ? api("supprimer", op.c, op.id)
+                         : api("ecrireDoc", op.c + "/" + op.id, op.o);
+    return p.then(function () { queue.shift(); lsSet(QK, queue); return flush(); }, function (er) {
+      if (er.code === "server") {                // refus du serveur : modification abandonnée, le reste continue
+        queue.shift(); lsSet(QK, queue); status("Une modification a été refusée par le serveur : " + er.message, "warn");
+        return flush();
+      }
+      throw er;                                 // hors connexion ou session expirée : la file est conservée
+    });
+  }
   function refresh() {
-    if (!TOKEN || inflight) return; inflight = true;
-    api("lireTout", Object.keys(subs), Object.keys(dsubs)).then(function (s) {
-      inflight = false; var o = JSON.parse(s);
-      Object.keys(subs).forEach(function (c) { subs[c].forEach(function (f) { f(snap(o.data[c] || [])); }); });
-      Object.keys(dsubs).forEach(function (p) { var d = o.docs[p]; dsubs[p].forEach(function (f) { f({exists: !!d, data: function () { return d || undefined; }}); }); });
+    if (!TOKEN || busyNet) return; busyNet = true;
+    flush().then(function () { return api("lireTout", Object.keys(subs), Object.keys(dsubs)); }).then(function (s) {
+      busyNet = false; online = true; var o = JSON.parse(s);
+      Object.keys(o.data).forEach(function (c) { cache.data[c] = o.data[c]; });
+      Object.keys(o.docs).forEach(function (p) { cache.docs[p] = o.docs[p]; });
+      queue.forEach(apply);                     // modifications faites pendant la lecture
+      lsSet(CK, cache); deliver(!!queue.length);
+      if (queue.length) soon();
     }).catch(function (er) {
-      inflight = false; if (window.console) console.error("Lecture :", er && (er.message || er), er && er.stack);
-      if (er.code !== "auth") Object.keys(subs).forEach(function (c) { (subs[c].err || function () {})({code: "unavailable"}); });
+      busyNet = false; online = false;
+      if (er.code !== "auth") deliver(true);
     });
   }
   function soon() { clearTimeout(timer); timer = setTimeout(refresh, 30); }
+  function local(op) {
+    apply(op); queue.push(op); lsSet(CK, cache); lsSet(QK, queue);
+    deliver(true); soon(); return Promise.resolve();
+  }
   function newId() { return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function docRef(c, id) {
     return {
-      set: function (o) { return api("ecrire", c, id, o, labels(c)).then(soon); },
-      delete: function () { return api("supprimer", c, id).then(soon); },
-      onSnapshot: function (f) { var p = c + "/" + id; (dsubs[p] = dsubs[p] || []).push(f); soon(); return function () {}; }
+      set: function (o) { return local({t: "set", c: c, id: id, o: o, lab: labels(c)}); },
+      delete: function () { return local({t: "del", c: c, id: id}); },
+      onSnapshot: function (f) { var p = c + "/" + id; (dsubs[p] = dsubs[p] || []).push(f); setTimeout(function () { deliver(true); soon(); }, 0); return function () {}; }
     };
   }
   var db = {
     collection: function (c) {
       return {
         doc: function (id) { return docRef(c, id || newId()); },
-        onSnapshot: function (f, err) { (subs[c] = subs[c] || []).push(f); subs[c].err = err; soon(); return function () {}; }
+        onSnapshot: function (f, err) { (subs[c] = subs[c] || []).push(f); setTimeout(function () { deliver(true); soon(); }, 0); return function () {}; }
       };
     },
-    doc: function (p) { var x = String(p).split("/"); return docRef(x[0], x[1]); }
+    doc: function (p) { var x = String(p).split("/"); return {set: function (o) { return local({t: "doc", c: x[0], id: x[1], o: o}); },
+                                                         onSnapshot: docRef(x[0], x[1]).onSnapshot}; }
   };
   setInterval(function () { if (!document.hidden && document.getElementById("dlg") && document.getElementById("dlg").hidden) refresh(); }, 60000);
+  window.addEventListener("online", soon);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) soon(); });
 
   function download(o) {
     return new Promise(function (res, rej) {

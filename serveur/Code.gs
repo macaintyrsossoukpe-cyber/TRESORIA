@@ -4,7 +4,7 @@
  * Les pages web sont hébergées sur GitHub Pages ; elles appellent ce serveur par son adresse /exec.
  */
 
-var DUREE_SESSION = 6 * 3600;        // secondes
+var DUREE_SESSION = 30 * 24 * 3600 * 1000;   // 30 jours (millisecondes), prolongés à chaque utilisation
 var ESSAIS_MAX = 5;                  // tentatives de connexion avant blocage de 15 minutes
 
 /* ------------------------------------------------------------------ point d'entrée web */
@@ -42,7 +42,9 @@ function installer() {
 
 /** À exécuter depuis l'éditeur uniquement pour effacer les deux comptes (mot de passe perdu). */
 function reinitialiserComptes() {
-  PropertiesService.getScriptProperties().deleteProperty('USERS');
+  var p = PropertiesService.getScriptProperties();
+  p.deleteProperty('USERS');
+  Object.keys(p.getProperties()).forEach(function (k) { if (k.indexOf('T_') === 0) p.deleteProperty(k); });
   Logger.log('Comptes effacés : la prochaine ouverture de l\'application proposera de les recréer.');
 }
 
@@ -83,19 +85,25 @@ function connexion(login, mdp) {
     throw new Error('Identifiant ou mot de passe incorrect.');
   }
   cache.remove(cle);
+  var p = PropertiesService.getScriptProperties(), now = Date.now(), all = p.getProperties();
+  Object.keys(all).forEach(function (k) {             // purge des sessions expirées
+    if (k.indexOf('T_') === 0) { try { if (JSON.parse(all[k]).exp < now) p.deleteProperty(k); } catch (e) { p.deleteProperty(k); } }
+  });
   var token = Utilities.getUuid() + Utilities.getUuid();
-  cache.put('T_' + token, JSON.stringify({ login: login, nom: u.nom }), DUREE_SESSION);
+  p.setProperty('T_' + token, JSON.stringify({ login: login, nom: u.nom, exp: now + DUREE_SESSION }));
   return { token: token, nom: u.nom };
 }
 
-function deconnexion(token) { CacheService.getScriptCache().remove('T_' + token); return true; }
+function deconnexion(token) { PropertiesService.getScriptProperties().deleteProperty('T_' + token); return true; }
 
 function verif_(token) {
-  var cache = CacheService.getScriptCache();
-  var v = token && cache.get('T_' + token);
+  var p = PropertiesService.getScriptProperties();
+  var v = token && p.getProperty('T_' + token);
   if (!v) throw new Error('AUTH');
-  cache.put('T_' + token, v, DUREE_SESSION);
-  return JSON.parse(v);
+  var s = JSON.parse(v), now = Date.now();
+  if (s.exp < now) { p.deleteProperty('T_' + token); throw new Error('AUTH'); }
+  if (s.exp - now < DUREE_SESSION - 24 * 3600 * 1000) { s.exp = now + DUREE_SESSION; p.setProperty('T_' + token, JSON.stringify(s)); }
+  return s;
 }
 
 function hash_(sel, mdp) {
