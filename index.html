@@ -22,7 +22,7 @@ h1 span{color:#e0b84a}
 header p{margin:0;color:#c9d3e6;max-width:60ch}
 main{flex:1;width:100%;max-width:980px;margin:-22px auto 0;padding:0 max(5vw,18px) 32px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start}
 a.app{display:grid;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;color:inherit;text-decoration:none;border-top:5px solid var(--green);transition:transform .15s,box-shadow .15s}
-a.app.aff{border-top-color:var(--gold)}
+a.app.aff{border-top-color:var(--gold)}a.app.apk{border-top-color:var(--navy);grid-column:1/-1}
 a.app:hover,a.app:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,33,61,.12);outline:none}
 a.app h2{font:600 22px Outfit,sans-serif;margin:0}
 a.app p{margin:0;color:var(--mute);font-size:15px}
@@ -49,9 +49,15 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:14px}
     <p>Adhérents et notation, débiteurs, dossiers par facture, contrôle du taux d'usure, relances et recouvrement.</p>
     <span class="go">Ouvrir →</span>
   </a>
+  <a class="app apk" id="apk" href="https://github.com/macaintyrsossoukpe-cyber/TRESORIA/releases/download/android/TRESORIA.apk">
+    <h2>Application Android</h2>
+    <p>Fichier d'installation TRESORIA.apk, à installer sur le téléphone ou à transmettre par WhatsApp.</p>
+    <span class="go">Télécharger →</span>
+  </a>
   <div class="note"><b>Hors connexion</b> : après une première connexion, les logiciels fonctionnent sans internet ; les modifications sont envoyées automatiquement au retour du réseau.<br><br><b>Installer sur le téléphone</b> : Android (Chrome), menu ⋮ puis « Installer l'application » ; iPhone (Safari), bouton Partager puis « Sur l'écran d'accueil » ; ordinateur (Chrome ou Edge), icône « Installer » dans la barre d'adresse.</div>
 </main>
 <footer>TRÉSORIA · Cotonou</footer>
+<script>if(/TresoriaAndroid/.test(navigator.userAgent)){var k=document.getElementById("apk");if(k)k.remove();}</script>
 <script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>

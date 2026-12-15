@@ -297,11 +297,21 @@ input,select,textarea{font:16px Inter;padding:9px 10px;min-height:44px;border:1p
   function download(o) {
     return new Promise(function (res, rej) {
       try {
+        if (window.TresoriaAndroid) {             // application Android : enregistrement dans Téléchargements
+          if (window.TresoriaAndroid.save(o.filename, o.data)) res(true); else rej(new Error("save")); return;
+        }
         var a = document.createElement("a"), b = new Blob([o.data], {type: "text/csv;charset=utf-8"});
         a.href = URL.createObjectURL(b); a.download = o.filename; document.body.appendChild(a); a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); res(true);
       } catch (e) { rej(e); }
     });
+  }
+  if (window.TresoriaAndroid) {                 // application Android : presse-papiers natif
+    try {
+      var cb = navigator.clipboard || {};
+      cb.writeText = function (t) { window.TresoriaAndroid.copy(String(t)); return Promise.resolve(); };
+      if (!navigator.clipboard) Object.defineProperty(navigator, "clipboard", {value: cb});
+    } catch (e) {}
   }
   window.claude = {
     use: function (k) {
