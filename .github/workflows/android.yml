@@ -40,8 +40,8 @@ jobs:
       - name: Publier
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android
-          name: TRÉSORIA pour Android
+          tag_name: android-v${{ github.run_number }}
+          name: TRÉSORIA pour Android — version ${{ github.run_number }}
           body: |
             Application Android de TRÉSORIA (gestion des TPE et affacturage).
             Téléchargez TRESORIA.apk, ouvrez-le sur le téléphone et autorisez l'installation depuis cette source.
