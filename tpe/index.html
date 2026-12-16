@@ -634,6 +634,6 @@ render();
 }
 
 </script>
-<script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+<script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!/TresoriaAndroid/.test(navigator.userAgent))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
 </body>
 </html>

@@ -13,6 +13,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -21,13 +22,25 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
 
-    private static final String HOST = "macaintyrsossoukpe-cyber.github.io";
-    private static final String HOME = "https://" + HOST + "/TRESORIA/";
+    /* Les pages du logiciel sont embarquées dans l'application (dossier assets/www) et servies
+       sous une adresse https locale : l'application s'ouvre sans internet, dès la première fois.
+       Seul l'échange de données avec le serveur Google Apps Script passe par internet. */
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/";
+    private static final Map<String, String> MIME = new HashMap<>();
+    static {
+        MIME.put("html", "text/html"); MIME.put("js", "application/javascript"); MIME.put("css", "text/css");
+        MIME.put("png", "image/png"); MIME.put("json", "application/json"); MIME.put("webmanifest", "application/manifest+json");
+        MIME.put("svg", "image/svg+xml"); MIME.put("ico", "image/x-icon");
+    }
     private WebView web;
 
     @Override
@@ -53,6 +66,23 @@ public class MainActivity extends Activity {
                 if ("https".equals(u.getScheme()) && HOST.equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* aucune application ne gère ce lien */ }
                 return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath() == null ? "/" : u.getPath();
+                if (path.endsWith("/")) path += "index.html";
+                if (path.contains("..")) return null;
+                String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
+                try {
+                    InputStream in = getAssets().open("www" + path);
+                    String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
+                    return new WebResourceResponse(mime, "UTF-8", in);
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
+                }
             }
 
             @Override

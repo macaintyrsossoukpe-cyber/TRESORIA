@@ -58,6 +58,6 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:14px}
 </main>
 <footer>TRÉSORIA · Cotonou</footer>
 <script>if(/TresoriaAndroid/.test(navigator.userAgent)){var k=document.getElementById("apk");if(k)k.remove();}</script>
-<script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!/TresoriaAndroid/.test(navigator.userAgent))navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>

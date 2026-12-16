@@ -3,7 +3,7 @@ name: Application Android
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '.github/workflows/android.yml', 'index.html', 'tpe/**', 'aff/**', 'icons/**']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      - name: Embarquer les pages du logiciel
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -r index.html manifest.webmanifest tpe aff icons android/app/src/main/assets/www/
 
       - name: Construire l'APK
         env:
